@@ -2,24 +2,35 @@
 import { useEffect, useState } from "react";
 import db, { Coin } from "@/lib/db";
 import { fetchAndStore, getLastFetch } from "@/lib/sync";
+import { useCoinStore } from "@/store/coinStore";
 
-export default function useCoins(perPage = 50) {
+export default function useCoins(perPageArg?: number) {
   const [coins, setCoins] = useState<Coin[]>([]);
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const [isUpdating, setIsUpdating] = useState(false);
+  const { page, perPage, setPage, isUpdating, setIsUpdating } = useCoinStore();
+  const effectivePerPage = perPageArg ?? perPage;
 
   const DAYS_INTERVAL = 2; // هر چند روز یکبار بروزرسانی شود
 
   const loadPage = async (pageNumber: number) => {
-    const offset = (pageNumber - 1) * perPage;
+    const offset = (pageNumber - 1) * effectivePerPage;
     const nextPageCoins = await db.coins
       .orderBy("rank")
       .offset(offset)
-      .limit(perPage)
+      .limit(effectivePerPage)
       .toArray();
     setCoins(nextPageCoins);
     setPage(pageNumber);
+  };
+
+  const loadMore = async () => {
+    const nextPage = page + 1;
+    const totalPages = Math.ceil(total / effectivePerPage);
+    if (nextPage > totalPages) return;
+    const limit = nextPage * effectivePerPage;
+    const aggregated = await db.coins.orderBy("rank").limit(limit).toArray();
+    setCoins(aggregated);
+    setPage(nextPage);
   };
 
   useEffect(() => {
@@ -34,7 +45,7 @@ export default function useCoins(perPage = 50) {
         // اگر DB خالی بود برای اولین بار fetch کن
         const data = await fetchAndStore(1, 500);
         setTotal(data.length);
-        setCoins(data.slice(0, perPage));
+        setCoins(data.slice(0, effectivePerPage));
       }
 
       // مرحله ۲: بررسی تاریخ آخرین fetch برای بروزرسانی
@@ -48,13 +59,16 @@ export default function useCoins(perPage = 50) {
         setIsUpdating(true);
         const newData = await fetchAndStore(1, 500);
         setTotal(newData.length);
-        await loadPage(page);
+        // keep current visible range after update
+        const limit = page * effectivePerPage;
+        const refreshed = await db.coins.orderBy("rank").limit(limit).toArray();
+        setCoins(refreshed);
         setIsUpdating(false);
       }
     })();
   }, []);
 
-  const totalPages = Math.ceil(total / perPage);
+  const totalPages = Math.ceil(total / effectivePerPage);
 
   return {
     coins,
@@ -63,5 +77,6 @@ export default function useCoins(perPage = 50) {
     totalPages,
     isUpdating,
     loadPage,
+    loadMore,
   };
 }

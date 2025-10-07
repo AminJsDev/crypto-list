@@ -17,18 +17,29 @@ export default function CoinRow({ coin }: CoinRowProps) {
           alt={coin.name}
           className="w-6 h-6 sm:w-8 sm:h-8 rounded-full"
           loading="lazy"
+          decoding="async"
+          onError={(e) => {
+            (e.target as HTMLImageElement).src = "/fallback.png";
+          }}
         />
+
         <div>
           <div className="font-semibold text-gray-800">{coin.name}</div>
           <div className="text-xs text-gray-500">{coin.symbol}</div>
         </div>
       </div>
       <div className="text-sm text-gray-700">
-        ${coin.priceUsd?.toLocaleString(undefined, { maximumFractionDigits: 2 }) || "-"}
+        $
+        {coin.priceUsd?.toLocaleString(undefined, {
+          maximumFractionDigits: 2,
+        }) || "-"}
       </div>
       <div className="hidden sm:block text-sm text-gray-700">
         {coin.marketCap
-          ? "$" + coin.marketCap.toLocaleString(undefined, { maximumFractionDigits: 0 })
+          ? "$" +
+            coin.marketCap.toLocaleString(undefined, {
+              maximumFractionDigits: 0,
+            })
           : "-"}
       </div>
     </div>
