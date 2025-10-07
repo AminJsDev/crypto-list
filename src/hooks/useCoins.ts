@@ -1,38 +1,48 @@
+// src/hooks/useCoins.ts
 import { useEffect, useState } from "react";
-import db from "@/lib/db";
+import db, { Coin } from "@/lib/db";
 import { fetchAndStore } from "@/lib/sync";
 
-export default function useCoins(initial = 10) {
-  const [coins, setCoins] = useState<any[]>([]);
+export default function useCoins(perPage = 50) {
+  const [coins, setCoins] = useState<Coin[]>([]);
   const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+
+  // 🔹 بارگذاری داده‌ها از IndexedDB برای یک صفحه خاص
+  const loadPage = async (pageNumber: number) => {
+    const offset = (pageNumber - 1) * perPage;
+    const nextPageCoins = await db.coins
+      .orderBy("rank")
+      .offset(offset)
+      .limit(perPage)
+      .toArray();
+    setCoins(nextPageCoins);
+    setPage(pageNumber);
+  };
 
   useEffect(() => {
-    let mounted = true;
     (async () => {
       const count = await db.coins.count();
       setTotal(count);
+
       if (count > 0) {
-        const top = await db.coins.orderBy("rank").limit(initial).toArray();
-        if (mounted) setCoins(top);
+        await loadPage(1);
       } else {
-        // dev: optionally seed — but per spec initial UI should read from IndexedDB.
-        // provide a seed button in UI instead of auto-fetching in prod.
+        // فقط برای تست اولیه
+        const data = await fetchAndStore(1, 500);
+        setTotal(data.length);
+        setCoins(data.slice(0, perPage));
       }
-      // (بعداً: چک کردن lastFetch برای آپدیت دوره‌ای)
     })();
-    return () => {
-      mounted = false;
-    };
   }, []);
 
-  async function loadMore(batch = 50) {
-    const next = await db.coins
-      .orderBy("rank")
-      .offset(coins.length)
-      .limit(batch)
-      .toArray();
-    setCoins((prev) => [...prev, ...next]);
-  }
+  const totalPages = Math.ceil(total / perPage);
 
-  return { coins, loadMore, total };
+  return {
+    coins,
+    page,
+    total,
+    totalPages,
+    loadPage,
+  };
 }

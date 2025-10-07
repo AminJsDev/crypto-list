@@ -3,16 +3,17 @@ import React, { useState } from "react";
 import useCoins from "@/hooks/useCoins";
 import CoinRow from "./CoinRow";
 import Skeleton from "./Skeleton";
-import ShowMoreButton from "./ShowMoreButton";
+import Pagination from "./Pagination";
 
 export default function CoinList() {
-  const { coins, total, loadMore } = useCoins(10);
+  const { coins, page, totalPages, loadPage } = useCoins(50);
   const [loading, setLoading] = useState(false);
 
-  const handleLoadMore = async () => {
+  const handlePageChange = async (newPage: number) => {
     setLoading(true);
-    await loadMore(50);
+    await loadPage(newPage);
     setLoading(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   if (!coins.length) return <Skeleton count={10} />;
@@ -36,11 +37,14 @@ export default function CoinList() {
         </div>
       </div>
 
-      {/* Show More Button */}
-      <ShowMoreButton
-        onClick={handleLoadMore}
-        disabled={coins.length >= total || loading}
+      {/* Pagination */}
+      <Pagination
+        currentPage={page}
+        totalPages={totalPages}
+        onPageChange={handlePageChange}
       />
+
+      {loading && <p className="text-center text-sm text-gray-500">Loading...</p>}
     </div>
   );
 }
