@@ -6,7 +6,7 @@ import Skeleton from "./Skeleton";
 import Pagination from "./Pagination";
 
 export default function CoinList() {
-  const { coins, page, totalPages, loadPage } = useCoins(50);
+  const { coins, page, totalPages, loadPage, isUpdating } = useCoins(50);
   const [loading, setLoading] = useState(false);
 
   const handlePageChange = async (newPage: number) => {
@@ -44,7 +44,14 @@ export default function CoinList() {
         onPageChange={handlePageChange}
       />
 
-      {loading && <p className="text-center text-sm text-gray-500">Loading...</p>}
+      {loading && (
+        <p className="text-center text-sm text-gray-500">Loading...</p>
+      )}
+      {isUpdating && (
+        <p className="text-center text-sm text-blue-600 mt-2">
+          🔄 Updating data in background...
+        </p>
+      )}
     </div>
   );
 }
